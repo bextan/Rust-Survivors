@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 
+mod camera;
 mod player;
 
 fn main() {
@@ -12,11 +13,7 @@ fn main() {
             }),
             ..default()
         }))
-        .add_plugins(player::PlayerPlugin)
-        .add_systems(Startup, setup)
+        .insert_resource(ClearColor(Color::srgb(0.1, 0.13, 0.1)))
+        .add_plugins((camera::CameraPlugin, player::PlayerPlugin))
         .run();
-}
-
-fn setup(mut commands: Commands) {
-    commands.spawn(Camera2d);
 }
