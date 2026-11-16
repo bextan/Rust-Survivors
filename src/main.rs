@@ -1,7 +1,9 @@
 use bevy::prelude::*;
 
 mod camera;
+mod game;
 mod player;
+mod ui;
 
 fn main() {
     App::new()
@@ -14,6 +16,11 @@ fn main() {
             ..default()
         }))
         .insert_resource(ClearColor(Color::srgb(0.1, 0.13, 0.1)))
-        .add_plugins((camera::CameraPlugin, player::PlayerPlugin))
+        .add_plugins((
+            game::GamePlugin,
+            camera::CameraPlugin,
+            player::PlayerPlugin,
+            ui::UiPlugin,
+        ))
         .run();
 }
