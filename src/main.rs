@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 
 mod camera;
+mod enemy;
 mod game;
 mod player;
 mod ui;
@@ -20,6 +21,7 @@ fn main() {
             game::GamePlugin,
             camera::CameraPlugin,
             player::PlayerPlugin,
+            enemy::EnemyPlugin,
             ui::UiPlugin,
         ))
         .run();
