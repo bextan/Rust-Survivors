@@ -2,7 +2,7 @@ use bevy::prelude::*;
 use rand::Rng;
 use std::f32::consts::TAU;
 
-use crate::game::{GameEntity, GameState};
+use crate::game::{GameEntity, GameState, GameStats};
 use crate::player::Player;
 
 const SPAWN_DISTANCE: f32 = 750.0;
@@ -26,7 +26,7 @@ impl Plugin for EnemyPlugin {
         app.insert_resource(SpawnTimer(Timer::from_seconds(1.0, TimerMode::Repeating)))
             .add_systems(
                 Update,
-                (spawn_enemies, move_enemies).run_if(in_state(GameState::Playing)),
+                (spawn_enemies, move_enemies, enemy_death).run_if(in_state(GameState::Playing)),
             );
     }
 }
@@ -76,5 +76,18 @@ fn move_enemies(
     for (mut transform, enemy) in enemies.iter_mut() {
         let direction = (player_pos - transform.translation.truncate()).normalize_or_zero();
         transform.translation += (direction * enemy.speed * time.delta_secs()).extend(0.0);
+    }
+}
+
+fn enemy_death(
+    mut commands: Commands,
+    enemies: Query<(Entity, &Enemy)>,
+    mut stats: ResMut<GameStats>,
+) {
+    for (entity, enemy) in enemies.iter() {
+        if enemy.health <= 0.0 {
+            commands.entity(entity).despawn();
+            stats.kills += 1;
+        }
     }
 }

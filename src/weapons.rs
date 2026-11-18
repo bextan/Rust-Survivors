@@ -1,0 +1,140 @@
+use bevy::prelude::*;
+
+use crate::enemy::Enemy;
+use crate::game::{GameEntity, GameState};
+use crate::player::Player;
+
+const PROJECTILE_SIZE: f32 = 10.0;
+const PROJECTILE_COLOR: Color = Color::srgb(1.0, 0.9, 0.3);
+const PROJECTILE_LIFETIME: f32 = 1.5;
+const SHOOT_RANGE: f32 = 600.0;
+
+/// Stats of the player's weapon
+#[derive(Resource)]
+pub struct WeaponStats {
+    pub damage: f32,
+    pub fire_cooldown: f32,
+    pub projectile_speed: f32,
+}
+
+impl Default for WeaponStats {
+    fn default() -> Self {
+        Self {
+            damage: 5.0,
+            fire_cooldown: 0.8,
+            projectile_speed: 500.0,
+        }
+    }
+}
+
+#[derive(Component)]
+pub struct Projectile {
+    velocity: Vec2,
+    damage: f32,
+    lifetime: f32,
+}
+
+/// Seconds until we can shoot again
+#[derive(Resource)]
+struct ShootTimer(f32);
+
+pub struct WeaponsPlugin;
+
+impl Plugin for WeaponsPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<WeaponStats>()
+            .insert_resource(ShootTimer(0.0))
+            .add_systems(
+                Update,
+                (auto_shoot, move_projectiles, projectile_hits)
+                    .chain()
+                    .run_if(in_state(GameState::Playing)),
+            );
+    }
+}
+
+fn auto_shoot(
+    mut commands: Commands,
+    time: Res<Time>,
+    stats: Res<WeaponStats>,
+    mut timer: ResMut<ShootTimer>,
+    player_query: Query<&Transform, With<Player>>,
+    enemies: Query<&Transform, With<Enemy>>,
+) {
+    timer.0 -= time.delta_secs();
+    if timer.0 > 0.0 {
+        return;
+    }
+    let Ok(player_transform) = player_query.get_single() else {
+        return;
+    };
+    let player_pos = player_transform.translation.truncate();
+
+    // find the closest enemy in range
+    let mut target: Option<Vec2> = None;
+    let mut closest_distance = SHOOT_RANGE;
+    for enemy_transform in enemies.iter() {
+        let enemy_pos = enemy_transform.translation.truncate();
+        let distance = player_pos.distance(enemy_pos);
+        if distance < closest_distance {
+            closest_distance = distance;
+            target = Some(enemy_pos);
+        }
+    }
+    let Some(target) = target else {
+        return;
+    };
+
+    timer.0 = stats.fire_cooldown;
+    let direction = (target - player_pos).normalize_or_zero();
+    commands.spawn((
+        Sprite::from_color(PROJECTILE_COLOR, Vec2::splat(PROJECTILE_SIZE)),
+        Transform::from_xyz(player_pos.x, player_pos.y, 8.0),
+        Projectile {
+            velocity: direction * stats.projectile_speed,
+            damage: stats.damage,
+            lifetime: PROJECTILE_LIFETIME,
+        },
+        GameEntity,
+    ));
+}
+
+fn move_projectiles(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut projectiles: Query<(Entity, &mut Transform, &mut Projectile)>,
+) {
+    for (entity, mut transform, mut projectile) in projectiles.iter_mut() {
+        transform.translation += (projectile.velocity * time.delta_secs()).extend(0.0);
+        projectile.lifetime -= time.delta_secs();
+        if projectile.lifetime <= 0.0 {
+            commands.entity(entity).despawn();
+        }
+    }
+}
+
+fn projectile_hits(
+    mut commands: Commands,
+    projectiles: Query<(Entity, &Transform, &Projectile)>,
+    mut enemies: Query<(&Transform, &mut Enemy)>,
+) {
+    for (projectile_entity, projectile_transform, projectile) in projectiles.iter() {
+        // already despawned in move_projectiles
+        if projectile.lifetime <= 0.0 {
+            continue;
+        }
+        let projectile_pos = projectile_transform.translation.truncate();
+
+        for (enemy_transform, mut enemy) in enemies.iter_mut() {
+            if enemy.health <= 0.0 {
+                continue; // dead, will be removed this frame
+            }
+            let distance = projectile_pos.distance(enemy_transform.translation.truncate());
+            if distance < (enemy.size + PROJECTILE_SIZE) / 2.0 {
+                enemy.health -= projectile.damage;
+                commands.entity(projectile_entity).despawn();
+                break;
+            }
+        }
+    }
+}

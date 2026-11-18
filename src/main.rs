@@ -5,6 +5,7 @@ mod enemy;
 mod game;
 mod player;
 mod ui;
+mod weapons;
 
 fn main() {
     App::new()
@@ -22,6 +23,7 @@ fn main() {
             camera::CameraPlugin,
             player::PlayerPlugin,
             enemy::EnemyPlugin,
+            weapons::WeaponsPlugin,
             ui::UiPlugin,
         ))
         .run();
