@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::game::GameState;
+use crate::game::{GameEntity, GameState, GameStats};
 
 #[derive(Component)]
 struct MenuUi;
@@ -11,7 +11,14 @@ impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(OnEnter(GameState::Menu), spawn_menu)
             .add_systems(OnExit(GameState::Menu), despawn_menu)
-            .add_systems(Update, start_game.run_if(in_state(GameState::Menu)));
+            .add_systems(OnEnter(GameState::GameOver), spawn_game_over_screen)
+            .add_systems(
+                Update,
+                (
+                    start_game.run_if(in_state(GameState::Menu)),
+                    back_to_menu.run_if(in_state(GameState::GameOver)),
+                ),
+            );
     }
 }
 
@@ -77,5 +84,45 @@ fn despawn_menu(mut commands: Commands, query: Query<Entity, With<MenuUi>>) {
 fn start_game(keyboard: Res<ButtonInput<KeyCode>>, mut next_state: ResMut<NextState<GameState>>) {
     if keyboard.just_pressed(KeyCode::Space) {
         next_state.set(GameState::Playing);
+    }
+}
+
+fn spawn_game_over_screen(mut commands: Commands, stats: Res<GameStats>) {
+    commands
+        .spawn((
+            centered_column(),
+            BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.75)),
+            GameEntity,
+        ))
+        .with_children(|parent| {
+            parent.spawn((
+                Text::new("GAME OVER"),
+                TextFont {
+                    font_size: 80.0,
+                    ..default()
+                },
+                TextColor(Color::srgb(0.9, 0.2, 0.2)),
+            ));
+            parent.spawn((
+                Text::new(format!("Kills: {}", stats.kills)),
+                TextFont {
+                    font_size: 32.0,
+                    ..default()
+                },
+            ));
+            parent.spawn((
+                Text::new("Press ENTER to go back to menu"),
+                TextFont {
+                    font_size: 26.0,
+                    ..default()
+                },
+                TextColor(Color::srgb(1.0, 0.85, 0.2)),
+            ));
+        });
+}
+
+fn back_to_menu(keyboard: Res<ButtonInput<KeyCode>>, mut next_state: ResMut<NextState<GameState>>) {
+    if keyboard.just_pressed(KeyCode::Enter) {
+        next_state.set(GameState::Menu);
     }
 }

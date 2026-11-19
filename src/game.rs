@@ -5,6 +5,7 @@ pub enum GameState {
     #[default]
     Menu,
     Playing,
+    GameOver,
 }
 
 /// Everything with this marker gets deleted when we go back to the menu

@@ -3,7 +3,7 @@ use rand::Rng;
 use std::f32::consts::TAU;
 
 use crate::game::{GameEntity, GameState, GameStats};
-use crate::player::Player;
+use crate::player::{Player, INVINCIBILITY_TIME, PLAYER_SIZE};
 
 const SPAWN_DISTANCE: f32 = 750.0;
 const ENEMY_SIZE: f32 = 28.0;
@@ -13,6 +13,7 @@ const ENEMY_COLOR: Color = Color::srgb(0.85, 0.2, 0.2);
 pub struct Enemy {
     pub health: f32,
     pub speed: f32,
+    pub damage: f32,
     pub size: f32,
 }
 
@@ -26,7 +27,13 @@ impl Plugin for EnemyPlugin {
         app.insert_resource(SpawnTimer(Timer::from_seconds(1.0, TimerMode::Repeating)))
             .add_systems(
                 Update,
-                (spawn_enemies, move_enemies, enemy_death).run_if(in_state(GameState::Playing)),
+                (
+                    spawn_enemies,
+                    move_enemies,
+                    enemy_contact_damage,
+                    enemy_death,
+                )
+                    .run_if(in_state(GameState::Playing)),
             );
     }
 }
@@ -57,6 +64,7 @@ fn spawn_enemies(
         Enemy {
             health: 10.0,
             speed: 90.0,
+            damage: 10.0,
             size: ENEMY_SIZE,
         },
         GameEntity,
@@ -76,6 +84,29 @@ fn move_enemies(
     for (mut transform, enemy) in enemies.iter_mut() {
         let direction = (player_pos - transform.translation.truncate()).normalize_or_zero();
         transform.translation += (direction * enemy.speed * time.delta_secs()).extend(0.0);
+    }
+}
+
+fn enemy_contact_damage(
+    enemies: Query<(&Transform, &Enemy)>,
+    mut player_query: Query<(&Transform, &mut Player)>,
+) {
+    let Ok((player_transform, mut player)) = player_query.get_single_mut() else {
+        return;
+    };
+    // still blinking from the last hit
+    if player.hurt_cooldown > 0.0 {
+        return;
+    }
+    let player_pos = player_transform.translation.truncate();
+
+    for (enemy_transform, enemy) in enemies.iter() {
+        let distance = player_pos.distance(enemy_transform.translation.truncate());
+        if distance < (PLAYER_SIZE + enemy.size) / 2.0 {
+            player.health -= enemy.damage;
+            player.hurt_cooldown = INVINCIBILITY_TIME;
+            break;
+        }
     }
 }
 
