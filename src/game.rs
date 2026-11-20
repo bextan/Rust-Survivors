@@ -15,6 +15,7 @@ pub struct GameEntity;
 /// Stats of the current run
 #[derive(Resource, Default)]
 pub struct GameStats {
+    pub time_survived: f32,
     pub kills: u32,
 }
 
@@ -24,7 +25,8 @@ impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.init_state::<GameState>()
             .init_resource::<GameStats>()
-            .add_systems(OnEnter(GameState::Menu), cleanup_game);
+            .add_systems(OnEnter(GameState::Menu), cleanup_game)
+            .add_systems(Update, tick_game_time.run_if(in_state(GameState::Playing)));
     }
 }
 
@@ -37,4 +39,8 @@ fn cleanup_game(
         commands.entity(entity).despawn_recursive();
     }
     *stats = GameStats::default();
+}
+
+fn tick_game_time(time: Res<Time>, mut stats: ResMut<GameStats>) {
+    stats.time_survived += time.delta_secs();
 }
