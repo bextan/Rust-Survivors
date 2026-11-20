@@ -4,6 +4,7 @@ use std::f32::consts::TAU;
 
 use crate::game::{GameEntity, GameState, GameStats};
 use crate::player::{Player, INVINCIBILITY_TIME, PLAYER_SIZE};
+use crate::xp::spawn_xp_gem;
 
 const SPAWN_DISTANCE: f32 = 750.0;
 const ENEMY_SIZE: f32 = 28.0;
@@ -15,6 +16,7 @@ pub struct Enemy {
     pub speed: f32,
     pub damage: f32,
     pub size: f32,
+    pub xp: u32,
 }
 
 #[derive(Resource)]
@@ -66,6 +68,7 @@ fn spawn_enemies(
             speed: 90.0,
             damage: 10.0,
             size: ENEMY_SIZE,
+            xp: 1,
         },
         GameEntity,
     ));
@@ -112,12 +115,13 @@ fn enemy_contact_damage(
 
 fn enemy_death(
     mut commands: Commands,
-    enemies: Query<(Entity, &Enemy)>,
+    enemies: Query<(Entity, &Transform, &Enemy)>,
     mut stats: ResMut<GameStats>,
 ) {
-    for (entity, enemy) in enemies.iter() {
+    for (entity, transform, enemy) in enemies.iter() {
         if enemy.health <= 0.0 {
             commands.entity(entity).despawn();
+            spawn_xp_gem(&mut commands, transform.translation.truncate(), enemy.xp);
             stats.kills += 1;
         }
     }

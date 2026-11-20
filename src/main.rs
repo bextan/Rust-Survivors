@@ -6,6 +6,7 @@ mod game;
 mod player;
 mod ui;
 mod weapons;
+mod xp;
 
 fn main() {
     App::new()
@@ -24,6 +25,7 @@ fn main() {
             player::PlayerPlugin,
             enemy::EnemyPlugin,
             weapons::WeaponsPlugin,
+            xp::XpPlugin,
             ui::UiPlugin,
         ))
         .run();

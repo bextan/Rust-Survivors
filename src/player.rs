@@ -12,6 +12,7 @@ pub struct Player {
     pub speed: f32,
     pub health: f32,
     pub max_health: f32,
+    pub pickup_radius: f32,
     /// seconds left where the player can't take damage again
     pub hurt_cooldown: f32,
 }
@@ -22,6 +23,7 @@ impl Default for Player {
             speed: 200.0,
             health: 100.0,
             max_health: 100.0,
+            pickup_radius: 100.0,
             hurt_cooldown: 0.0,
         }
     }
