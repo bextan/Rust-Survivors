@@ -81,7 +81,7 @@ fn spawn_menu(mut commands: Commands) {
             parent.spawn(text("Survive as long as you can!", 28.0, Color::WHITE));
             parent.spawn((
                 text(
-                    "WASD / Arrows - move\nWeapons fire automatically",
+                    "WASD / Arrows - move\nWeapons fire automatically\n1 / 2 / 3 - pick upgrade on level up",
                     22.0,
                     Color::srgb(0.7, 0.7, 0.7),
                 ),

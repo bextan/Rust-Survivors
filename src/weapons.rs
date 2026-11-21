@@ -8,12 +8,14 @@ const PROJECTILE_SIZE: f32 = 10.0;
 const PROJECTILE_COLOR: Color = Color::srgb(1.0, 0.9, 0.3);
 const PROJECTILE_LIFETIME: f32 = 1.5;
 const SHOOT_RANGE: f32 = 600.0;
+const MULTISHOT_SPREAD: f32 = 0.2; // radians between projectiles
 
-/// Stats of the player's weapon
+/// Stats of the player's weapon, upgrades change these
 #[derive(Resource)]
 pub struct WeaponStats {
     pub damage: f32,
     pub fire_cooldown: f32,
+    pub projectile_count: u32,
     pub projectile_speed: f32,
 }
 
@@ -22,6 +24,7 @@ impl Default for WeaponStats {
         Self {
             damage: 5.0,
             fire_cooldown: 0.8,
+            projectile_count: 1,
             projectile_speed: 500.0,
         }
     }
@@ -44,6 +47,7 @@ impl Plugin for WeaponsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<WeaponStats>()
             .insert_resource(ShootTimer(0.0))
+            .add_systems(OnExit(GameState::Menu), reset_weapons)
             .add_systems(
                 Update,
                 (auto_shoot, move_projectiles, projectile_hits)
@@ -51,6 +55,11 @@ impl Plugin for WeaponsPlugin {
                     .run_if(in_state(GameState::Playing)),
             );
     }
+}
+
+fn reset_weapons(mut stats: ResMut<WeaponStats>, mut shoot_timer: ResMut<ShootTimer>) {
+    *stats = WeaponStats::default();
+    shoot_timer.0 = 0.0;
 }
 
 fn auto_shoot(
@@ -87,16 +96,26 @@ fn auto_shoot(
 
     timer.0 = stats.fire_cooldown;
     let direction = (target - player_pos).normalize_or_zero();
-    commands.spawn((
-        Sprite::from_color(PROJECTILE_COLOR, Vec2::splat(PROJECTILE_SIZE)),
-        Transform::from_xyz(player_pos.x, player_pos.y, 8.0),
-        Projectile {
-            velocity: direction * stats.projectile_speed,
-            damage: stats.damage,
-            lifetime: PROJECTILE_LIFETIME,
-        },
-        GameEntity,
-    ));
+    let base_angle = direction.y.atan2(direction.x);
+
+    // with more than one projectile they go out in a small fan
+    let count = stats.projectile_count;
+    for i in 0..count {
+        let offset = (i as f32 - (count - 1) as f32 / 2.0) * MULTISHOT_SPREAD;
+        let angle = base_angle + offset;
+        let velocity = Vec2::new(angle.cos(), angle.sin()) * stats.projectile_speed;
+
+        commands.spawn((
+            Sprite::from_color(PROJECTILE_COLOR, Vec2::splat(PROJECTILE_SIZE)),
+            Transform::from_xyz(player_pos.x, player_pos.y, 8.0),
+            Projectile {
+                velocity,
+                damage: stats.damage,
+                lifetime: PROJECTILE_LIFETIME,
+            },
+            GameEntity,
+        ));
+    }
 }
 
 fn move_projectiles(

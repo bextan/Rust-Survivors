@@ -5,6 +5,7 @@ mod enemy;
 mod game;
 mod player;
 mod ui;
+mod upgrades;
 mod weapons;
 mod xp;
 
@@ -26,6 +27,7 @@ fn main() {
             enemy::EnemyPlugin,
             weapons::WeaponsPlugin,
             xp::XpPlugin,
+            upgrades::UpgradesPlugin,
             ui::UiPlugin,
         ))
         .run();

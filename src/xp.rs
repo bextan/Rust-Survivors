@@ -95,13 +95,12 @@ fn collect_gems(
     }
 }
 
-fn check_level_up(mut level: ResMut<PlayerLevel>) {
+fn check_level_up(mut level: ResMut<PlayerLevel>, mut next_state: ResMut<NextState<GameState>>) {
     if level.xp >= level.xp_to_next {
         level.xp -= level.xp_to_next;
         level.level += 1;
         // every level needs a bit more xp than the one before
         level.xp_to_next = 5 + (level.level - 1) * 4;
-        // TODO: let the player choose an upgrade
-        info!("level up! now level {}", level.level);
+        next_state.set(GameState::LevelUp);
     }
 }

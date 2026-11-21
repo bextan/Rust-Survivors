@@ -5,6 +5,8 @@ pub enum GameState {
     #[default]
     Menu,
     Playing,
+    /// game is paused while the player picks an upgrade
+    LevelUp,
     GameOver,
 }
 
