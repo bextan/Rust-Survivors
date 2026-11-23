@@ -10,13 +10,17 @@ const PROJECTILE_LIFETIME: f32 = 1.5;
 const SHOOT_RANGE: f32 = 600.0;
 const MULTISHOT_SPREAD: f32 = 0.2; // radians between projectiles
 
-/// Stats of the player's weapon, upgrades change these
+const AURA_BASE_RADIUS: f32 = 70.0;
+const AURA_TICK: f32 = 0.5;
+
+/// Stats of the player's weapons, upgrades change these
 #[derive(Resource)]
 pub struct WeaponStats {
     pub damage: f32,
     pub fire_cooldown: f32,
     pub projectile_count: u32,
     pub projectile_speed: f32,
+    pub aura_level: u32,
 }
 
 impl Default for WeaponStats {
@@ -26,7 +30,18 @@ impl Default for WeaponStats {
             fire_cooldown: 0.8,
             projectile_count: 1,
             projectile_speed: 500.0,
+            aura_level: 0,
         }
+    }
+}
+
+impl WeaponStats {
+    pub fn aura_radius(&self) -> f32 {
+        AURA_BASE_RADIUS + 20.0 * self.aura_level as f32
+    }
+
+    pub fn aura_damage(&self) -> f32 {
+        2.0 + 2.0 * self.aura_level as f32
     }
 }
 
@@ -37,9 +52,16 @@ pub struct Projectile {
     lifetime: f32,
 }
 
+/// Circle around the player that hurts enemies inside it (unlocked with an upgrade)
+#[derive(Component)]
+pub struct Aura;
+
 /// Seconds until we can shoot again
 #[derive(Resource)]
 struct ShootTimer(f32);
+
+#[derive(Resource)]
+struct AuraTimer(Timer);
 
 pub struct WeaponsPlugin;
 
@@ -47,11 +69,14 @@ impl Plugin for WeaponsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<WeaponStats>()
             .insert_resource(ShootTimer(0.0))
-            .add_systems(OnExit(GameState::Menu), reset_weapons)
+            .insert_resource(AuraTimer(Timer::from_seconds(AURA_TICK, TimerMode::Repeating)))
+            .add_systems(OnExit(GameState::Menu), (reset_weapons, spawn_aura))
             .add_systems(
                 Update,
-                (auto_shoot, move_projectiles, projectile_hits)
-                    .chain()
+                (
+                    (auto_shoot, move_projectiles, projectile_hits).chain(),
+                    (aura_follow_player, aura_damage),
+                )
                     .run_if(in_state(GameState::Playing)),
             );
     }
@@ -154,6 +179,75 @@ fn projectile_hits(
                 commands.entity(projectile_entity).despawn();
                 break;
             }
+        }
+    }
+}
+
+fn spawn_aura(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+) {
+    // hidden until the player picks the aura upgrade
+    commands.spawn((
+        Mesh2d(meshes.add(Circle::new(AURA_BASE_RADIUS))),
+        MeshMaterial2d(materials.add(Color::srgba(0.6, 0.9, 1.0, 0.18))),
+        Transform::from_xyz(0.0, 0.0, 1.0),
+        Visibility::Hidden,
+        Aura,
+        GameEntity,
+    ));
+}
+
+fn aura_follow_player(
+    stats: Res<WeaponStats>,
+    player_query: Query<&Transform, (With<Player>, Without<Aura>)>,
+    mut aura_query: Query<(&mut Transform, &mut Visibility), With<Aura>>,
+) {
+    let Ok(player_transform) = player_query.get_single() else {
+        return;
+    };
+    let Ok((mut transform, mut visibility)) = aura_query.get_single_mut() else {
+        return;
+    };
+
+    transform.translation.x = player_transform.translation.x;
+    transform.translation.y = player_transform.translation.y;
+
+    // the mesh is made with the base radius, so scale it up for higher levels
+    let scale = stats.aura_radius() / AURA_BASE_RADIUS;
+    transform.scale = Vec3::new(scale, scale, 1.0);
+
+    *visibility = if stats.aura_level > 0 {
+        Visibility::Visible
+    } else {
+        Visibility::Hidden
+    };
+}
+
+fn aura_damage(
+    time: Res<Time>,
+    stats: Res<WeaponStats>,
+    mut timer: ResMut<AuraTimer>,
+    player_query: Query<&Transform, With<Player>>,
+    mut enemies: Query<(&Transform, &mut Enemy)>,
+) {
+    if stats.aura_level == 0 {
+        return;
+    }
+    timer.0.tick(time.delta());
+    if !timer.0.just_finished() {
+        return;
+    }
+    let Ok(player_transform) = player_query.get_single() else {
+        return;
+    };
+    let player_pos = player_transform.translation.truncate();
+
+    for (enemy_transform, mut enemy) in enemies.iter_mut() {
+        let distance = player_pos.distance(enemy_transform.translation.truncate());
+        if distance < stats.aura_radius() + enemy.size / 2.0 {
+            enemy.health -= stats.aura_damage();
         }
     }
 }

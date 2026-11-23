@@ -14,15 +14,17 @@ enum Upgrade {
     MoveSpeed,
     MaxHealth,
     Magnet,
+    Aura,
 }
 
-const ALL_UPGRADES: [Upgrade; 6] = [
+const ALL_UPGRADES: [Upgrade; 7] = [
     Upgrade::Damage,
     Upgrade::FireRate,
     Upgrade::MultiShot,
     Upgrade::MoveSpeed,
     Upgrade::MaxHealth,
     Upgrade::Magnet,
+    Upgrade::Aura,
 ];
 
 impl Upgrade {
@@ -34,6 +36,7 @@ impl Upgrade {
             Upgrade::MoveSpeed => "Boots: +10% move speed",
             Upgrade::MaxHealth => "Big Heart: +20 max HP and full heal",
             Upgrade::Magnet => "Magnet: pick up xp from further away",
+            Upgrade::Aura => "Holy Aura: damage enemies close to you",
         }
     }
 }
@@ -166,5 +169,6 @@ fn apply_upgrade(upgrade: Upgrade, stats: &mut WeaponStats, player: &mut Player)
             player.health = player.max_health;
         }
         Upgrade::Magnet => player.pickup_radius *= 1.3,
+        Upgrade::Aura => stats.aura_level += 1,
     }
 }
