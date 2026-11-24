@@ -77,6 +77,7 @@ impl Plugin for EnemyPlugin {
                 (
                     spawn_enemies,
                     move_enemies,
+                    separate_enemies,
                     enemy_contact_damage,
                     enemy_death,
                 )
@@ -155,6 +156,34 @@ fn move_enemies(
     for (mut transform, enemy) in enemies.iter_mut() {
         let direction = (player_pos - transform.translation.truncate()).normalize_or_zero();
         transform.translation += (direction * enemy.speed * time.delta_secs()).extend(0.0);
+    }
+}
+
+/// Pushes enemies away from each other so they don't all stack into one square.
+/// It checks every pair, which is slow-ish, but fine for a few hundred enemies.
+fn separate_enemies(mut enemies: Query<(&mut Transform, &Enemy)>) {
+    let positions: Vec<(Vec2, f32)> = enemies
+        .iter()
+        .map(|(transform, enemy)| (transform.translation.truncate(), enemy.size))
+        .collect();
+
+    for (i, (mut transform, enemy)) in enemies.iter_mut().enumerate() {
+        let my_pos = transform.translation.truncate();
+        let mut push = Vec2::ZERO;
+
+        for (j, (other_pos, other_size)) in positions.iter().enumerate() {
+            if i == j {
+                continue;
+            }
+            let min_distance = (enemy.size + other_size) / 2.0;
+            let difference = my_pos - *other_pos;
+            let distance = difference.length();
+            if distance < min_distance && distance > 0.01 {
+                push += difference / distance * (min_distance - distance);
+            }
+        }
+
+        transform.translation += (push * 0.5).extend(0.0);
     }
 }
 
