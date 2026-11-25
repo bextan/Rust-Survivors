@@ -1,5 +1,9 @@
+// Rusty Survivors - a small Vampire Survivors-like game made with Bevy.
+// Every part of the game is its own plugin in its own file.
+
 use bevy::prelude::*;
 
+mod audio;
 mod camera;
 mod enemy;
 mod game;
@@ -29,6 +33,7 @@ fn main() {
             xp::XpPlugin,
             upgrades::UpgradesPlugin,
             ui::UiPlugin,
+            audio::GameAudioPlugin,
         ))
         .run();
 }

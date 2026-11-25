@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 
+use crate::audio::SoundEffect;
 use crate::enemy::Enemy;
 use crate::game::{GameEntity, GameState};
 use crate::player::Player;
@@ -94,6 +95,7 @@ fn auto_shoot(
     mut timer: ResMut<ShootTimer>,
     player_query: Query<&Transform, With<Player>>,
     enemies: Query<&Transform, With<Enemy>>,
+    mut sounds: EventWriter<SoundEffect>,
 ) {
     timer.0 -= time.delta_secs();
     if timer.0 > 0.0 {
@@ -141,6 +143,7 @@ fn auto_shoot(
             GameEntity,
         ));
     }
+    sounds.send(SoundEffect::Shoot);
 }
 
 fn move_projectiles(
@@ -161,6 +164,7 @@ fn projectile_hits(
     mut commands: Commands,
     projectiles: Query<(Entity, &Transform, &Projectile)>,
     mut enemies: Query<(&Transform, &mut Enemy)>,
+    mut sounds: EventWriter<SoundEffect>,
 ) {
     for (projectile_entity, projectile_transform, projectile) in projectiles.iter() {
         // already despawned in move_projectiles
@@ -177,6 +181,7 @@ fn projectile_hits(
             if distance < (enemy.size + PROJECTILE_SIZE) / 2.0 {
                 enemy.health -= projectile.damage;
                 commands.entity(projectile_entity).despawn();
+                sounds.send(SoundEffect::Hit);
                 break;
             }
         }

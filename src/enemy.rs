@@ -3,6 +3,7 @@ use rand::Rng;
 use std::f32::consts::TAU;
 use std::time::Duration;
 
+use crate::audio::SoundEffect;
 use crate::game::{GameEntity, GameState, GameStats};
 use crate::player::{Player, PLAYER_SIZE, INVINCIBILITY_TIME};
 use crate::xp::spawn_xp_gem;
@@ -190,6 +191,7 @@ fn separate_enemies(mut enemies: Query<(&mut Transform, &Enemy)>) {
 fn enemy_contact_damage(
     enemies: Query<(&Transform, &Enemy)>,
     mut player_query: Query<(&Transform, &mut Player)>,
+    mut sounds: EventWriter<SoundEffect>,
 ) {
     let Ok((player_transform, mut player)) = player_query.get_single_mut() else {
         return;
@@ -205,6 +207,7 @@ fn enemy_contact_damage(
         if distance < (PLAYER_SIZE + enemy.size) / 2.0 {
             player.health -= enemy.damage;
             player.hurt_cooldown = INVINCIBILITY_TIME;
+            sounds.send(SoundEffect::Hurt);
             break;
         }
     }

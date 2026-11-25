@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 use std::f32::consts::FRAC_PI_4;
 
+use crate::audio::SoundEffect;
 use crate::game::{GameEntity, GameState};
 use crate::player::Player;
 
@@ -74,11 +75,13 @@ fn collect_gems(
     mut level: ResMut<PlayerLevel>,
     player_query: Query<(&Transform, &Player), Without<XpGem>>,
     mut gems: Query<(Entity, &mut Transform, &XpGem)>,
+    mut sounds: EventWriter<SoundEffect>,
 ) {
     let Ok((player_transform, player)) = player_query.get_single() else {
         return;
     };
     let player_pos = player_transform.translation.truncate();
+    let mut picked_up = false;
 
     for (entity, mut transform, gem) in gems.iter_mut() {
         let gem_pos = transform.translation.truncate();
@@ -87,20 +90,30 @@ fn collect_gems(
         if distance < COLLECT_DISTANCE {
             level.xp += gem.value;
             commands.entity(entity).despawn();
+            picked_up = true;
         } else if distance < player.pickup_radius {
             // magnet: gem flies to the player
             let direction = (player_pos - gem_pos).normalize_or_zero();
             transform.translation += (direction * GEM_SPEED * time.delta_secs()).extend(0.0);
         }
     }
+
+    if picked_up {
+        sounds.send(SoundEffect::Pickup);
+    }
 }
 
-fn check_level_up(mut level: ResMut<PlayerLevel>, mut next_state: ResMut<NextState<GameState>>) {
+fn check_level_up(
+    mut level: ResMut<PlayerLevel>,
+    mut next_state: ResMut<NextState<GameState>>,
+    mut sounds: EventWriter<SoundEffect>,
+) {
     if level.xp >= level.xp_to_next {
         level.xp -= level.xp_to_next;
         level.level += 1;
         // every level needs a bit more xp than the one before
         level.xp_to_next = 5 + (level.level - 1) * 4;
         next_state.set(GameState::LevelUp);
+        sounds.send(SoundEffect::LevelUp);
     }
 }
