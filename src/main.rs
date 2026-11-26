@@ -2,6 +2,7 @@
 // Every part of the game is its own plugin in its own file.
 
 use bevy::prelude::*;
+use bevy::window::WindowResolution;
 
 mod audio;
 mod camera;
@@ -18,7 +19,7 @@ fn main() {
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "Rusty Survivors".to_string(),
-                resolution: (1280.0, 720.0).into(),
+                resolution: WindowResolution::new(1280.0, 720.0),
                 ..default()
             }),
             ..default()
