@@ -112,7 +112,7 @@ fn check_level_up(
         level.xp -= level.xp_to_next;
         level.level += 1;
         // every level needs a bit more xp than the one before
-        level.xp_to_next = 5 + (level.level - 1) * 4;
+        level.xp_to_next = 5 + (level.level - 1) * 5;
         next_state.set(GameState::LevelUp);
         sounds.send(SoundEffect::LevelUp);
     }

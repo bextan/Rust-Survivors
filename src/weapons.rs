@@ -27,10 +27,10 @@ pub struct WeaponStats {
 impl Default for WeaponStats {
     fn default() -> Self {
         Self {
-            damage: 5.0,
-            fire_cooldown: 0.8,
+            damage: 6.0,
+            fire_cooldown: 0.7,
             projectile_count: 1,
-            projectile_speed: 500.0,
+            projectile_speed: 520.0,
             aura_level: 0,
         }
     }

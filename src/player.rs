@@ -20,7 +20,7 @@ pub struct Player {
 impl Default for Player {
     fn default() -> Self {
         Self {
-            speed: 200.0,
+            speed: 220.0,
             health: 100.0,
             max_health: 100.0,
             pickup_radius: 100.0,

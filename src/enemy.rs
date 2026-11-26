@@ -107,7 +107,7 @@ fn spawn_enemies(
     enemies: Query<(), With<Enemy>>,
 ) {
     // the longer you survive the faster enemies spawn
-    let interval = (1.0 - stats.time_survived / 120.0).max(0.3);
+    let interval = (1.0 - stats.time_survived / 150.0).max(0.3);
     timer.0.set_duration(Duration::from_secs_f32(interval));
     timer.0.tick(time.delta());
     if !timer.0.just_finished() {
@@ -133,7 +133,7 @@ fn spawn_enemies(
         let kind = pick_enemy_kind(stats.time_survived, &mut rng);
         let mut enemy = kind.stats();
         // enemies also get more health over time
-        enemy.health *= 1.0 + stats.time_survived / 60.0;
+        enemy.health *= 1.0 + stats.time_survived / 90.0;
 
         commands.spawn((
             Sprite::from_color(kind.color(), Vec2::splat(enemy.size)),
