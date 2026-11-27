@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::game::{GameEntity, GameState};
+use crate::game::{ GameEntity, GameState };
 
 pub const PLAYER_SIZE: f32 = 32.0;
 pub const INVINCIBILITY_TIME: f32 = 0.5;
@@ -33,12 +33,12 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(OnExit(GameState::Menu), spawn_player)
-            .add_systems(
-                Update,
-                (move_player, update_hurt_cooldown, check_player_death)
-                    .run_if(in_state(GameState::Playing)),
-            );
+        app.add_systems(OnExit(GameState::Menu), spawn_player).add_systems(
+            Update,
+            (move_player, update_hurt_cooldown, check_player_death).run_if(
+                in_state(GameState::Playing)
+            )
+        );
     }
 }
 
@@ -54,7 +54,7 @@ fn spawn_player(mut commands: Commands) {
 fn move_player(
     keyboard: Res<ButtonInput<KeyCode>>,
     time: Res<Time>,
-    mut query: Query<(&mut Transform, &Player)>,
+    mut query: Query<(&mut Transform, &Player)>
 ) {
     let Ok((mut transform, player)) = query.get_single_mut() else {
         return;
@@ -85,11 +85,7 @@ fn update_hurt_cooldown(time: Res<Time>, mut query: Query<(&mut Player, &mut Spr
     for (mut player, mut sprite) in query.iter_mut() {
         player.hurt_cooldown -= time.delta_secs();
         // player is red while invincible
-        sprite.color = if player.hurt_cooldown > 0.0 {
-            HURT_COLOR
-        } else {
-            PLAYER_COLOR
-        };
+        sprite.color = if player.hurt_cooldown > 0.0 { HURT_COLOR } else { PLAYER_COLOR };
     }
 }
 

@@ -16,14 +16,16 @@ mod xp;
 
 fn main() {
     App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: "Rusty Survivors".to_string(),
-                resolution: WindowResolution::new(1280.0, 720.0),
+        .add_plugins(
+            DefaultPlugins.set(WindowPlugin {
+                primary_window: Some(Window {
+                    title: "Rusty Survivors".to_string(),
+                    resolution: WindowResolution::new(1280.0, 720.0),
+                    ..default()
+                }),
                 ..default()
-            }),
-            ..default()
-        }))
+            })
+        )
         .insert_resource(ClearColor(Color::srgb(0.1, 0.13, 0.1)))
         .add_plugins((
             game::GamePlugin,
